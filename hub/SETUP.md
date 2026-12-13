@@ -28,6 +28,7 @@
 4. 左のメニュー **SQL Editor** → **New query**
 5. GitHub のこのリポジトリの `hub/supabase/migrations/0001_init.sql` の中身を全部コピーして貼り付け、右下の **Run**
    - 「Success. No rows returned」と出ればOK
+   - 続けて **New query** で `hub/supabase/migrations/0002_grants.sql` の中身も貼り付けて **Run**（アプリから表を読み書きする許可。新しいプロジェクトでは自動で付かないため）
 6. （飛ばしてOK）ログイン用メールの文面は、無料プランのままでは変えられません（別のメール送信サービス＝SMTP の設定が必要）。
    標準のメールに入っているリンクを押せばログインできるように、アプリ側で対応済みです。
 7. 左下の **Project Settings** → **API**（または Data API / API Keys）で、次の3つを控える
