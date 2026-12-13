@@ -29,8 +29,7 @@
 5. GitHub のこのリポジトリの `hub/supabase/migrations/0001_init.sql` の中身を全部コピーして貼り付け、右下の **Run**
    - 「Success. No rows returned」と出ればOK
    - 続けて **New query** で `hub/supabase/migrations/0002_grants.sql` の中身も貼り付けて **Run**（アプリから表を読み書きする許可。新しいプロジェクトでは自動で付かないため）
-6. （飛ばしてOK）ログイン用メールの文面は、無料プランのままでは変えられません（別のメール送信サービス＝SMTP の設定が必要）。
-   標準のメールに入っているリンクを押せばログインできるように、アプリ側で対応済みです。
+6. ログイン用メールは、あとで「Gmail から送る設定」をしてから文面を変えます（無料のままだと1時間に2通しか送れず、文面も変えられないため）。手順は下の「メールを Gmail から送る」を参照
 7. 左下の **Project Settings** → **API**（または Data API / API Keys）で、次の3つを控える
    - Project URL（`https://xxxx.supabase.co`）
    - `anon` `public` キー
@@ -188,3 +187,24 @@ Vercel のプロジェクト → **Settings** → **Environment Variables** で�
 4. 「通知をオンにする」を押して **許可**
 
 Android は Chrome で開き、右上の **⋮** → **ホーム画面に追加** です。
+
+
+---
+
+## メールを Gmail から送る（試験運用の前に）
+
+Supabase 標準のメールは1時間に2通までで、文面（6桁の数字）も変えられないため、伊藤さんの Google アカウントから送る。
+
+1. https://myaccount.google.com/apppasswords で、アプリ名 `staff-hub` のアプリ パスワード（16文字）を作る（2段階認証が必要）
+2. Supabase → Authentication → **SMTP Settings**（Emails → SMTP）で Enable Custom SMTP をオンにし、
+   送信元 `yusuke@110yusuke1018.com`・送信者名 `スタッフハブ`・Host `smtp.gmail.com`・Port `587`・Username は同じメール・Password は 1 のアプリ パスワード → Save
+   - 「個人メール向けのプロバイダー」という注意が出るが、ログインのメールだけなので問題ない
+3. Authentication → **Rate Limits** の「Rate limit for sending emails」を `30`
+4. Authentication → **Emails → Templates → Magic link or OTP** の件名を `スタッフハブのログイン`、本文を次にする
+   ```html
+   <h2>スタッフハブのログイン</h2>
+   <p>アプリに、次の数字を入れてください。</p>
+   <p style="font-size:32px;letter-spacing:4px"><b>{{ .Token }}</b></p>
+   <p style="color:#666">パソコンで開いている場合は、<a href="{{ .ConfirmationURL }}">こちらを押して</a>ログインすることもできます。</p>
+   <p style="color:#666">心当たりがない場合は、このメールは無視してください。</p>
+   ```

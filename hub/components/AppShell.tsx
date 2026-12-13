@@ -161,7 +161,8 @@ function Login({ onDone }: { onDone: () => void }) {
 }
 
 /**
- * メールでログイン。届いたメールの「リンクを長押しでコピー → ここに貼る」か、6桁の数字を入れる。
+ * メールでログイン。届いたメールの数字を入れる（伊藤さんの Gmail から送る設定・日本語の文面）。
+ * 数字のないメール（Supabase 標準）のときは、リンクを長押しでコピー → ここに貼ってもログインできる。
  * Supabase の無料プランの標準メールはリンクだけ。iPhone のホーム画面アプリでリンクを押すと
  * Safari / Chrome が開いてしまうので、貼り付けでアプリの中だけでログインできるようにしている。
  * パソコンなどでリンクを押して戻ってきたときは、supabase-js が URL からログイン状態を読み取る。
@@ -187,7 +188,7 @@ function CodeLogin({ onDone }: { onDone: () => void }) {
       const tooMany = error.status === 429 || /rate limit|too many|seconds/i.test(error.message) || (error as { code?: string }).code === 'over_email_send_rate_limit';
       return setErr(
         tooMany
-          ? 'メールを送りすぎたため、少し時間をおいてください（30分〜1時間ほど）。前に届いたメールのリンクが使えることもあります（下の「届いたメールのリンクでログインする」）'
+          ? 'メールを送りすぎたため、少し時間をおいてください（30分〜1時間ほど）。前に届いたメールの数字が使えることもあります（下の「もうメールが届いている」）'
           : 'このメールアドレスは登録されていないようです。伊藤さんに確認してください',
       );
     }
@@ -195,7 +196,7 @@ function CodeLogin({ onDone }: { onDone: () => void }) {
   }
   async function verify(input = code) {
     const parsed = parseLoginInput(input);
-    if (!parsed) return setErr('メールのリンクをコピーして貼り付けてください（6桁の数字でも大丈夫です）');
+    if (!parsed) return setErr('メールに書いてある数字を入れてください');
     setBusy(true);
     setErr('');
     const { error } =
@@ -203,7 +204,7 @@ function CodeLogin({ onDone }: { onDone: () => void }) {
         ? await supabase().auth.verifyOtp({ email: email.trim(), token: parsed.code, type: 'email' })
         : await supabase().auth.verifyOtp({ token_hash: parsed.tokenHash, type: parsed.type });
     setBusy(false);
-    if (error) return setErr('このリンクは使えなくなっています（1回きり・時間切れ）。もう一度メールを送ってください');
+    if (error) return setErr('数字が違うか、時間が切れました（1回きり・1時間まで）。もう一度メールを送ってください');
     onDone();
   }
   async function pasteAndVerify() {
@@ -226,24 +227,31 @@ function CodeLogin({ onDone }: { onDone: () => void }) {
           <button className="btn primary big" disabled={busy || !email.includes('@')} onClick={send}>
             {busy ? '送っています…' : 'ログインのメールを送る'}
           </button>
-          <button className="btn ghost" onClick={() => { setErr(''); setStep('code'); }}>届いたメールのリンクでログインする</button>
+          <button className="btn ghost" disabled={!email.includes('@')} onClick={() => { setErr(''); setStep('code'); }}>もうメールが届いている</button>
         </>
       ) : (
         <>
-          <p>メールを送りました。</p>
-          <ol className="steps">
-            <li>メールの<b>「Sign in」を長押し</b>して<b>「リンクをコピー」</b></li>
-            <li>このアプリに戻って、下の<b>「貼り付けてログイン」</b>を押す</li>
-          </ol>
-          <button className="btn primary big" disabled={busy} onClick={pasteAndVerify}>
-            {busy ? '確認中…' : '貼り付けてログイン'}
+          <p><b>{email.trim()}</b> にメールを送りました。メールに書いてある<b>数字</b>を入れてください。</p>
+          <input
+            className="input code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={8}
+            value={/^\d*$/.test(code) ? code : ''}
+            onChange={(e) => {
+              setCode(e.target.value.replace(/\D/g, ''));
+            }}
+            placeholder="123456"
+          />
+          <button className="btn primary big" disabled={busy || !parseLoginInput(code)} onClick={() => verify()}>
+            {busy ? '確認中…' : 'ログイン'}
           </button>
-          <p className="muted small">うまくいかないときは、下の欄にリンクを貼るか、6桁の数字を入れてください。</p>
-          <input className="input" inputMode="url" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="ここにリンクを貼る" />
-          <button className="btn big" disabled={busy || !parseLoginInput(code)} onClick={() => verify()}>
-            ログイン
-          </button>
-          <button className="btn ghost" onClick={() => setStep('email')}>メールアドレスを入れ直す</button>
+          <details className="muted small">
+            <summary>メールに数字がなく、リンクだけのとき</summary>
+            <p>メールのリンクを<b>長押し</b>して<b>「リンクをコピー」</b>し、下のボタンを押してください。</p>
+            <button className="btn big" disabled={busy} onClick={pasteAndVerify}>貼り付けてログイン</button>
+          </details>
+          <button className="btn ghost" onClick={() => { setCode(''); setStep('email'); }}>メールアドレスを入れ直す</button>
         </>
       )}
       {err && <p className="error">{err}</p>}

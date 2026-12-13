@@ -20,6 +20,7 @@ describe('ログインの貼り付け', () => {
   });
   it('6桁の数字はそのまま数字として扱う', () => {
     expect(parseLoginInput('123 456')).toEqual({ code: '123456' });
+    expect(parseLoginInput('12345678')).toEqual({ code: '12345678' });
   });
   it('関係ない文字は読まない', () => {
     expect(parseLoginInput('https://example.com/')).toBeNull();

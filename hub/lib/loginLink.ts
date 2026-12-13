@@ -7,7 +7,7 @@ export type LinkLogin = { tokenHash: string; type: 'magiclink' | 'email' | 'sign
 
 const TYPES = ['magiclink', 'email', 'signup', 'invite'] as const;
 
-/** 6桁の数字なら 'code'、リンク（またはその一部）なら合言葉、どちらでもなければ null */
+/** 6〜8桁の数字なら 'code'、リンク（またはその一部）なら合言葉、どちらでもなければ null */
 export function parseLoginInput(raw: string): { code: string } | LinkLogin | null {
   // メールアプリがリンクを包んでいる（google.com/url?q=… など）ときは、エンコードを戻してから探す
   let s = raw.trim();
@@ -19,7 +19,7 @@ export function parseLoginInput(raw: string): { code: string } | LinkLogin | nul
     }
   }
   const digits = s.replace(/\s/g, '');
-  if (/^\d{6}$/.test(digits)) return { code: digits };
+  if (/^\d{6,8}$/.test(digits)) return { code: digits };
   const m = s.match(/[?&#]token(?:_hash)?=([0-9a-fA-F]{20,})/);
   if (!m) return null;
   const t = s.match(/[?&#]type=([a-z]+)/)?.[1];
