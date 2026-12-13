@@ -180,7 +180,15 @@ function CodeLogin({ onDone }: { onDone: () => void }) {
       options: { shouldCreateUser: false, emailRedirectTo: window.location.origin },
     });
     setBusy(false);
-    if (error) return setErr('このメールアドレスは登録されていないようです。伊藤さんに確認してください');
+    if (error) {
+      // 送りすぎ（無料プランは1時間に数通まで）と、未登録を分けて伝える
+      const tooMany = error.status === 429 || /rate limit|too many|seconds/i.test(error.message) || (error as { code?: string }).code === 'over_email_send_rate_limit';
+      return setErr(
+        tooMany
+          ? 'メールを送りすぎたため、少し時間をおいてください（30分〜1時間ほど）。前に届いたメールのリンクが使えることもあります'
+          : 'このメールアドレスは登録されていないようです。伊藤さんに確認してください',
+      );
+    }
     setStep('code');
   }
   async function verify() {
