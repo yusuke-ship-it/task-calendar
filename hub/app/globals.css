@@ -115,3 +115,4 @@ textarea.input { resize: vertical; }
 .form label { display: block; margin-bottom: 12px; font-size: 15px; }
 .form label.check { display: flex; gap: 8px; align-items: center; }
 .member { cursor: pointer; }
+.login .steps { margin: 0 0 12px; padding-left: 1.4em; line-height: 1.8; }

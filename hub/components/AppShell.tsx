@@ -1,6 +1,7 @@
 'use client';
 // 画面全体の枠：ログイン・下のタブ（3つだけ）・サーバーとのやりとり
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { parseLoginInput } from '@/lib/loginLink';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -160,9 +161,10 @@ function Login({ onDone }: { onDone: () => void }) {
 }
 
 /**
- * メールでログイン。届いたメールのリンクを押すか、6桁の数字を入れる。
- * Supabase の無料プランでは文面を変えられず、標準のメールはリンクだけのことがあるため、両方に対応する。
- * リンクで戻ってきたときは、supabase-js が URL からログイン状態を読み取る（getSession が待つ）。
+ * メールでログイン。届いたメールの「リンクを長押しでコピー → ここに貼る」か、6桁の数字を入れる。
+ * Supabase の無料プランの標準メールはリンクだけ。iPhone のホーム画面アプリでリンクを押すと
+ * Safari / Chrome が開いてしまうので、貼り付けでアプリの中だけでログインできるようにしている。
+ * パソコンなどでリンクを押して戻ってきたときは、supabase-js が URL からログイン状態を読み取る。
  */
 function CodeLogin({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState('');
@@ -185,19 +187,33 @@ function CodeLogin({ onDone }: { onDone: () => void }) {
       const tooMany = error.status === 429 || /rate limit|too many|seconds/i.test(error.message) || (error as { code?: string }).code === 'over_email_send_rate_limit';
       return setErr(
         tooMany
-          ? 'メールを送りすぎたため、少し時間をおいてください（30分〜1時間ほど）。前に届いたメールのリンクが使えることもあります'
+          ? 'メールを送りすぎたため、少し時間をおいてください（30分〜1時間ほど）。前に届いたメールのリンクが使えることもあります（下の「届いたメールのリンクでログインする」）'
           : 'このメールアドレスは登録されていないようです。伊藤さんに確認してください',
       );
     }
     setStep('code');
   }
-  async function verify() {
+  async function verify(input = code) {
+    const parsed = parseLoginInput(input);
+    if (!parsed) return setErr('メールのリンクをコピーして貼り付けてください（6桁の数字でも大丈夫です）');
     setBusy(true);
     setErr('');
-    const { error } = await supabase().auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
+    const { error } =
+      'code' in parsed
+        ? await supabase().auth.verifyOtp({ email: email.trim(), token: parsed.code, type: 'email' })
+        : await supabase().auth.verifyOtp({ token_hash: parsed.tokenHash, type: parsed.type });
     setBusy(false);
-    if (error) return setErr('数字が違うか、時間が切れました。もう一度送ってください');
+    if (error) return setErr('このリンクは使えなくなっています（1回きり・時間切れ）。もう一度メールを送ってください');
     onDone();
+  }
+  async function pasteAndVerify() {
+    try {
+      const text = await navigator.clipboard.readText();
+      setCode(text.trim());
+      await verify(text);
+    } catch {
+      setErr('貼り付けができませんでした。下の欄を長押しして「ペースト」を選んでください');
+    }
   }
 
   return (
@@ -210,14 +226,22 @@ function CodeLogin({ onDone }: { onDone: () => void }) {
           <button className="btn primary big" disabled={busy || !email.includes('@')} onClick={send}>
             {busy ? '送っています…' : 'ログインのメールを送る'}
           </button>
+          <button className="btn ghost" onClick={() => { setErr(''); setStep('code'); }}>届いたメールのリンクでログインする</button>
         </>
       ) : (
         <>
-          <p>メールを送りました。メールの中の<b>リンクを押す</b>とログインできます。</p>
-          <p className="muted">メールに6桁の数字が書いてあるときは、ここに入れても大丈夫です。</p>
-          <input className="input code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="123456" />
-          <button className="btn primary big" disabled={busy || code.length !== 6} onClick={verify}>
-            {busy ? '確認中…' : 'ログイン'}
+          <p>メールを送りました。</p>
+          <ol className="steps">
+            <li>メールの<b>「Sign in」を長押し</b>して<b>「リンクをコピー」</b></li>
+            <li>このアプリに戻って、下の<b>「貼り付けてログイン」</b>を押す</li>
+          </ol>
+          <button className="btn primary big" disabled={busy} onClick={pasteAndVerify}>
+            {busy ? '確認中…' : '貼り付けてログイン'}
+          </button>
+          <p className="muted small">うまくいかないときは、下の欄にリンクを貼るか、6桁の数字を入れてください。</p>
+          <input className="input" inputMode="url" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="ここにリンクを貼る" />
+          <button className="btn big" disabled={busy || !parseLoginInput(code)} onClick={() => verify()}>
+            ログイン
           </button>
           <button className="btn ghost" onClick={() => setStep('email')}>メールアドレスを入れ直す</button>
         </>
