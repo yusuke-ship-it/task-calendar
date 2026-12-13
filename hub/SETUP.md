@@ -78,7 +78,7 @@
      description: スタッフハブアプリの記録係
    features:
      bot_user:
-       display_name: スタッフハブ
+       display_name: staff-hub   # 英小文字のみ（日本語だとエラー）
        always_online: true
    oauth_config:
      scopes:
@@ -86,6 +86,8 @@
          - chat:write
          - channels:history
          - channels:read
+      - groups:history
+      - groups:read
    settings:
      org_deploy_enabled: false
      socket_mode_enabled: false
@@ -93,7 +95,8 @@
    ```
 4. 左のメニュー **Install App** → **Install to 整骨院運営** → **許可する**
 5. 表示された **Bot User OAuth Token**（`xoxb-` で始まる）を控える（**秘密**）
-6. Slack を開き、次の5つのチャンネルで、それぞれ `/invite @スタッフハブ` と送る
+6. Slack を開き、次の5つのチャンネルで、それぞれ `/invite @staff-hub` と送る
+   - 管理者チャンネルと #運営委員会 は鍵付きなので、権限に groups:history と groups:read が必要です（上の設定に入っています）
    - #アプリ記録（Claude が作りました）
    - #横須賀管理者 ／ #白山管理者 ／ #アクティブレスト管理者 ／ #運営委員会
 
