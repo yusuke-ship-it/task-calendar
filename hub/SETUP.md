@@ -86,8 +86,8 @@
          - chat:write
          - channels:history
          - channels:read
-      - groups:history
-      - groups:read
+         - groups:history
+         - groups:read
    settings:
      org_deploy_enabled: false
      socket_mode_enabled: false
