@@ -28,12 +28,8 @@
 4. 左のメニュー **SQL Editor** → **New query**
 5. GitHub のこのリポジトリの `hub/supabase/migrations/0001_init.sql` の中身を全部コピーして貼り付け、右下の **Run**
    - 「Success. No rows returned」と出ればOK
-6. 左のメニュー **Authentication** → **Emails**（または Email Templates）→ **Magic Link** を開き、本文を次に書き換えて **Save**
-   ```
-   <h2>スタッフハブのログイン</h2>
-   <p>次の6桁の数字をアプリに入力してください。</p>
-   <p style="font-size:28px"><b>{{ .Token }}</b></p>
-   ```
+6. （飛ばしてOK）ログイン用メールの文面は、無料プランのままでは変えられません（別のメール送信サービス＝SMTP の設定が必要）。
+   標準のメールに入っているリンクを押せばログインできるように、アプリ側で対応済みです。
 7. 左下の **Project Settings** → **API**（または Data API / API Keys）で、次の3つを控える
    - Project URL（`https://xxxx.supabase.co`）
    - `anon` `public` キー
@@ -165,13 +161,16 @@ Vercel のプロジェクト → **Settings** → **Environment Variables** で�
 
 全部入れたら **Deployments** → いちばん上の **•••** → **Redeploy**
 
+最後に Supabase に戻り、**Authentication** → **URL Configuration** の **Site URL** に、Vercel のアプリの URL（`https://〜.vercel.app`）を入れて **Save**（ログインのリンクを押したときの戻り先です）
+
 ✅ 確認：URL を開くとメールアドレスの入力画面が出る
 
 ---
 
 ## そのあと（Claude と一緒にやります）
 
-1. 伊藤さんがスマホでログイン（メールに届く6桁の数字）→ ホーム画面に追加
+1. 伊藤さんがスマホでログイン（メールのリンクを押す）→ ホーム画面に追加
+   - iPhone のホーム画面アプリは Safari とログイン状態が別になることがあります。うまく入れないときは、メール送信サービス（SMTP）をつないで「6桁の数字」のメールに切り替えます
 2. 管理画面の「利用者」で、伊藤さん自身に Notion の人をつなぐ
 3. 試験運用の残り3人（小林さん＋2名）を追加し、止まりの知らせ先（2日=小林さん、3日=伊藤さん）を設定
 4. 「今日」でテストのタスクを完了 → Notion のテスト用の表が完了になるのを確認

@@ -159,7 +159,11 @@ function Login({ onDone }: { onDone: () => void }) {
   return <CodeLogin onDone={onDone} />;
 }
 
-/** メールに届く6桁の数字でログイン（iPhone のホーム画面アプリでも確実に入れる方式） */
+/**
+ * メールでログイン。届いたメールのリンクを押すか、6桁の数字を入れる。
+ * Supabase の無料プランでは文面を変えられず、標準のメールはリンクだけのことがあるため、両方に対応する。
+ * リンクで戻ってきたときは、supabase-js が URL からログイン状態を読み取る（getSession が待つ）。
+ */
 function CodeLogin({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -171,7 +175,10 @@ function CodeLogin({ onDone }: { onDone: () => void }) {
     setBusy(true);
     setErr('');
     await fetch('/api/auth/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email.trim() }) }).catch(() => {});
-    const { error } = await supabase().auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false } });
+    const { error } = await supabase().auth.signInWithOtp({
+      email: email.trim(),
+      options: { shouldCreateUser: false, emailRedirectTo: window.location.origin },
+    });
     setBusy(false);
     if (error) return setErr('このメールアドレスは登録されていないようです。伊藤さんに確認してください');
     setStep('code');
@@ -193,12 +200,13 @@ function CodeLogin({ onDone }: { onDone: () => void }) {
           <p>メールアドレスを入れてください</p>
           <input className="input" type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="例）name@example.com" />
           <button className="btn primary big" disabled={busy || !email.includes('@')} onClick={send}>
-            {busy ? '送っています…' : '数字を送る'}
+            {busy ? '送っています…' : 'ログインのメールを送る'}
           </button>
         </>
       ) : (
         <>
-          <p>メールに届いた6桁の数字を入れてください</p>
+          <p>メールを送りました。メールの中の<b>リンクを押す</b>とログインできます。</p>
+          <p className="muted">メールに6桁の数字が書いてあるときは、ここに入れても大丈夫です。</p>
           <input className="input code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="123456" />
           <button className="btn primary big" disabled={busy || code.length !== 6} onClick={verify}>
             {busy ? '確認中…' : 'ログイン'}
